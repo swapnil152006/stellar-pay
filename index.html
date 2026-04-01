@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StellarPay – Send XLM Instantly</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Google Fonts: Syne (display), Outfit (body), JetBrains Mono (addresses) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- ░░░ STAR FIELD BACKGROUND ░░░ -->
+  <canvas id="starfield"></canvas>
+
+  <!-- ░░░ MAIN APP WRAPPER ░░░ -->
+  <div class="app-wrapper">
+
+    <!-- ══════════════════════════════
+         HEADER
+    ══════════════════════════════ -->
+    <header class="app-header">
+      <div class="header-logo">
+        <div class="logo-icon">✦</div>
+        <span class="logo-text">StellarPay</span>
+        <span class="network-badge">TESTNET</span>
+      </div>
+      <div class="header-actions">
+        <!-- Wallet connection toggle -->
+        <button id="btn-connect" class="btn btn-connect" onclick="connectWallet()">
+          <span class="btn-icon">⬡</span>
+          Connect Wallet
+        </button>
+        <button id="btn-disconnect" class="btn btn-disconnect hidden" onclick="disconnectWallet()">
+          <span class="btn-icon">✕</span>
+          Disconnect
+        </button>
+      </div>
+    </header>
+
+    <!-- ══════════════════════════════
+         FREIGHTER NOT INSTALLED BANNER
+    ══════════════════════════════ -->
+    <div id="freighter-warning" class="freighter-warning hidden">
+      <div class="warning-icon">⚠</div>
+      <div class="warning-content">
+        <strong>Freighter Wallet not detected</strong>
+        <span>Install the Freighter browser extension to use StellarPay.</span>
+      </div>
+      <a href="https://www.freighter.app/" target="_blank" class="btn btn-install">
+        Install Freighter →
+      </a>
+    </div>
+
+    <!-- ══════════════════════════════
+         MAIN GRID
+    ══════════════════════════════ -->
+    <main class="main-grid">
+
+      <!-- ── LEFT COLUMN ── -->
+      <div class="left-col">
+
+        <!-- WALLET CARD -->
+        <div id="wallet-card" class="card wallet-card hidden">
+          <div class="card-label">Connected Wallet</div>
+          <div class="wallet-address-row">
+            <span id="wallet-address" class="wallet-address mono">—</span>
+            <button class="icon-btn copy-btn" id="copy-btn" title="Copy full address" onclick="copyAddress()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+            </button>
+          </div>
+          <div class="balance-section">
+            <div class="balance-label">XLM Balance</div>
+            <div class="balance-value">
+              <span id="balance-amount">—</span>
+              <span class="balance-unit">XLM</span>
+            </div>
+            <button class="refresh-btn" onclick="refreshBalance()" title="Refresh balance">
+              <svg id="refresh-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="23 4 23 10 17 10"/>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+              </svg>
+            </button>
+          </div>
+          <!-- Friendbot fund link -->
+          <a id="friendbot-link" href="#" target="_blank" class="friendbot-link hidden">
+            🚰 Fund this account with Friendbot
+          </a>
+        </div>
+
+        <!-- PLACEHOLDER WHEN DISCONNECTED -->
+        <div id="connect-prompt" class="card connect-prompt">
+          <div class="prompt-graphic">
+            <div class="orbit-ring ring-1"></div>
+            <div class="orbit-ring ring-2"></div>
+            <div class="orbit-ring ring-3"></div>
+            <div class="stellar-core">✦</div>
+          </div>
+          <h2 class="prompt-title">Send XLM<br/>Across the Stars</h2>
+          <p class="prompt-desc">Connect your Freighter wallet to start sending XLM on Stellar Testnet instantly.</p>
+          <button class="btn btn-connect-lg" onclick="connectWallet()">
+            Connect Wallet
+          </button>
+        </div>
+
+        <!-- TRANSACTION HISTORY -->
+        <div id="tx-history-card" class="card tx-history-card hidden">
+          <div class="card-label">Recent Transactions</div>
+          <ul id="tx-history-list" class="tx-history-list">
+            <!-- Populated by JS -->
+          </ul>
+        </div>
+
+      </div>
+
+      <!-- ── RIGHT COLUMN ── -->
+      <div class="right-col">
+
+        <!-- SEND XLM FORM -->
+        <div id="send-card" class="card send-card hidden">
+          <div class="card-label">Send XLM</div>
+
+          <!-- Recipient -->
+          <div class="field-group" id="field-recipient">
+            <label class="field-label" for="recipient-address">
+              Recipient Address
+              <span class="field-hint">Stellar public key (G…)</span>
+            </label>
+            <div class="input-wrapper">
+              <input
+                type="text"
+                id="recipient-address"
+                class="field-input mono"
+                placeholder="GABC...XYZ"
+                autocomplete="off"
+                spellcheck="false"
+                oninput="validateRecipient()"
+              />
+              <div class="input-status" id="recipient-status"></div>
+            </div>
+            <span class="field-error hidden" id="recipient-error"></span>
+          </div>
+
+          <!-- Amount -->
+          <div class="field-group" id="field-amount">
+            <label class="field-label" for="send-amount">
+              Amount
+              <span class="field-hint" id="max-hint">Max: — XLM</span>
+            </label>
+            <div class="amount-input-row">
+              <div class="input-wrapper amount-wrapper">
+                <input
+                  type="number"
+                  id="send-amount"
+                  class="field-input amount-input"
+                  placeholder="0.00"
+                  min="0.0000001"
+                  step="0.0000001"
+                  oninput="validateAmount()"
+                />
+                <span class="amount-unit">XLM</span>
+              </div>
+              <button class="max-btn" onclick="setMaxAmount()">MAX</button>
+            </div>
+            <span class="field-error hidden" id="amount-error"></span>
+          </div>
+
+          <!-- Memo (optional) -->
+          <div class="field-group">
+            <label class="field-label" for="memo-field">
+              Memo <span class="optional-tag">optional</span>
+            </label>
+            <input
+              type="text"
+              id="memo-field"
+              class="field-input"
+              placeholder="Add a note (max 28 chars)"
+              maxlength="28"
+            />
+          </div>
+
+          <!-- Send Button -->
+          <button id="btn-send" class="btn btn-send" onclick="sendXLM()">
+            <span class="btn-send-inner">
+              <span id="send-btn-icon">✦</span>
+              <span id="send-btn-text">Send XLM</span>
+            </span>
+          </button>
+
+          <!-- Fee notice -->
+          <p class="fee-notice">Network fee: ~0.00001 XLM • Stellar Testnet</p>
+        </div>
+
+        <!-- TRANSACTION RESULT -->
+        <div id="tx-result" class="card tx-result hidden">
+          <!-- Populated by JS -->
+        </div>
+
+      </div>
+    </main>
+
+    <!-- ══════════════════════════════
+         FOOTER
+    ══════════════════════════════ -->
+    <footer class="app-footer">
+      <span>StellarPay · Testnet Demo · Built with Stellar SDK + Freighter</span>
+      <a href="https://stellar.expert/explorer/testnet" target="_blank" class="footer-link">
+        Stellar Explorer ↗
+      </a>
+    </footer>
+
+  </div><!-- /app-wrapper -->
+
+  <!-- ══════════════════════════════
+       TOAST NOTIFICATION
+  ══════════════════════════════ -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- ══════════════════════════════
+       SCRIPTS
+       NOTE: Use exact pinned versions — update if SDK releases break the API.
+  ══════════════════════════════ -->
+
+  <!-- Stellar SDK (exposes global: StellarSdk) -->
+  <script src="https://unpkg.com/@stellar/stellar-sdk@13.1.0/dist/stellar-sdk.min.js"></script>
+
+  <!-- Freighter Wallet API (exposes global: window.freighterApi) -->
+  <script src="https://unpkg.com/@stellar/freighter-api@2.1.3/dist/index.min.js"></script>
+
+  <!-- App Logic -->
+  <script src="app.js"></script>
+
+</body>
+</html>
